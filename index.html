@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全之诗歌评级</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* 评级列表样式 */
+        .rating-container {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .rating-item {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+
+        .rating-header {
+            padding: 15px;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            min-width: 120px;
+            text-align: center;
+            height: 100%;
+            line-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rating-content {
+            flex: 1;
+            min-height: 80px;
+            padding: 15px;
+            background-color: #fafafa;
+            border: 2px dashed #ddd;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.3s ease;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .rating-content>.poem-card {
+            display: flex;
+        }
+
+        .rating-content.drag-over {
+            border-color: #4CAF50;
+            background-color: #e8f5e8;
+        }
+
+        /* 不同评级的颜色 */
+        .rating-header.rank-1 {
+            background-color: #ff4444;
+        }
+
+        .rating-header.rank-2 {
+            background-color: #ffaa00;
+        }
+
+        .rating-header.rank-3 {
+            background-color: #ffff00;
+            color: #333;
+        }
+
+        .rating-header.rank-4 {
+            background-color: #ffffcc;
+            color: #333;
+        }
+
+        .rating-header.rank-5 {
+            background-color: #ffffff;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        /* 诗歌卡片样式 */
+        .poem-card {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            /* display: flex; */
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .poem-card:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .poem-card.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .poem-title {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .poem-preview {
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: none;
+        }
+
+        /* 抽屉中的诗歌卡片样式 */
+        .drawer-content .poem-card {
+            margin-bottom: 10px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
+        }
+
+        .drawer-content .poem-preview {
+            display: block;
+        }
+
+        /* 删除按钮样式 */
+        .delete-btn {
+            background-color: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background-color: #ff0000;
+            transform: scale(1.1);
+        }
+
+        /* 评级区域中的诗歌卡片样式 */
+        .rating-content .poem-card {
+            background-color: #fff;
+        }
+
+        .rating-content .poem-card .poem-title {
+            max-width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 抽屉样式 */
+        .drawer {
+            width: 300px;
+            height: 100vh;
+            background-color: white;
+            box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            right: -300px;
+            top: 0;
+            transition: right 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-header {
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-title {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .drawer-toggle {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+
+        .drawer-toggle:hover {
+            background-color: #45a049;
+        }
+
+        .drawer-content {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        /* 抽屉外部的开关按钮 */
+        .drawer-open-btn {
+            position: fixed;
+            right: 20px;
+            top: 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 999;
+            transition: background-color 0.3s ease;
+        }
+
+        .drawer-open-btn:hover {
+            background-color: #45a049;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            right: 15px;
+            top: 10px;
+        }
+
+        .modal-close:hover,
+        .modal-close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .modal-subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .modal-content-text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #333;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- 左侧评级列表 -->
+        <div class="rating-container">
+            <div class="rating-item">
+                <div class="rating-header rank-1">夯</div>
+                <div class="rating-content" data-rank="1"></div>
+            </div>
+            <div class="rating-item">
+                <div class="rating-header rank-2">顶级</div>
+                <div class="rating-content" data-rank="2"></div>
+            </div>
+            <div class="rating-item">
+                <div class="rating-header rank-3">人上人</div>
+                <div class="rating-content" data-rank="3"></div>
+            </div>
+            <div class="rating-item">
+                <div class="rating-header rank-4">NPC</div>
+                <div class="rating-content" data-rank="4"></div>
+            </div>
+            <div class="rating-item">
+                <div class="rating-header rank-5">拉完了</div>
+                <div class="rating-content" data-rank="5"></div>
+            </div>
+        </div>
+
+        <!-- 抽屉开关按钮 -->
+        <button class="drawer-open-btn" onclick="toggleDrawer()">诗歌列表</button>
+
+        <!-- 右侧抽屉 -->
+        <div class="drawer" id="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">诗歌列表</div>
+                <button class="drawer-toggle" onclick="toggleDrawer()">关闭</button>
+            </div>
+            <div class="drawer-content" id="drawerContent">
+                <!-- 诗歌卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看诗歌内容的模态框 -->
+    <div class="modal" id="poemModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 class="modal-title" id="modalTitle"></h2>
+            <h3 class="modal-subtitle" id="modalSubtitle"></h3>
+            <div class="modal-content-text" id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- 引入诗歌数据 -->
+    <!-- <script src="1.js"></script> -->
+    <script>
+        // 诗歌数据（从1.js引入）
+        const poems = [
+            {
+                "title": "临江仙",
+                "content": "晨起案前闲咏赋，微风为我和鸣，窗檐小雨只零星。浮云风上走，红日雾中行。\n年少应知春意贵，光阴肯为谁停？百莺犹且早啼鸣。年华随日去，花落满闲庭。"
+            },
+            {
+                "title": "定风波",
+                "content": "今岁冬风似去迟，吹残冰雪报春时，应是春风知未晚，慵懒，且拂新柳二三枝。\n小院寻春行古道，欢笑，莺啼燕舞杏花湿。翠幕竹窗莎草纸，提笔，风光无限正当时。"
+            },
+            {
+                "title": "江城子",
+                "content": "扶摇携我上云沧，望溟江，坐八荒。闲览群星，挥笔筑文章。应是诸仙酬我意，歌一曲，伴流觞。\n日高梦醒见春长，正衣装，步明堂。猎猎青云，天地任徜徉。红日春风千里马，三尺剑，少年郎。"
+            },
+            {
+                "title": "破阵子•与中轩友人合而作之",
+                "content": "（全）案旁夜风忽至，罗衾蔽体犹寒。月映屋帘惊旧梦，皎皎流光浪里翻。方觉冬渐残。\n（孙）臂挽星河浩瀚，手持白玉之盘。晨辇阳游夕牧雨，试问孰人可一般？彩谪云落仙。"
+            },
+            {
+                "title": "鹧鸪天•诞日狂歌",
+                "content": "本是仙都一少年，却惜烟火落凡间。玉堂金马付轻笑，几两余银作酒钱。\n狼毫笔，谱诗篇，长歌纵酒吐狂言。今朝好景与君共，不羡天间长乐仙。"
+            },
+            {
+                "title": "菩萨蛮",
+                "content": "霞云远望人间花，花间人望远云霞。疾马奔飞蹄，蹄飞奔马疾。\n窗满红花香，香花红满窗。少年欢眼笑，笑眼欢年少。"
+            },
+            {
+                "title": "水调歌头",
+                "content": "案旁览今古，卷里阅千秋。只叹石火光中，青史几人留？秦汉山河气壮，唐宋民丰国盛，兴落事皆休。千古帝王事，流水去悠悠。\n饮三江，吞云海，梦中游。挽弓张箭，沧山溟海射仙鸥。往事多说无益，君且怜惜当下，巨浪驾轻舟。满面少年气，仗剑正风流。"
+            },
+            {
+                "title": "定风波•寄西方",
+                "content": "月有光兮日有温，清风细雨入家门。看尽凡尘烟火戏，归去，留得桃李满庭春。\n几缕莲香空界绕，微笑，涅槃岂会念凡身？来日西方相对坐，回首，只留清骨世间存。"
+            },
+            {
+                "title": "临江仙",
+                "content": "犹记茅堂春睡醒，青茗慢煮红炉。桃花半裹醉芳书。千般荣辱过，笑眼看沉浮。\n长卧古松思旧梦，流云亦有归途。清风怎把案词读？平安歌岁岁，天下唱鸿福。"
+            },
+            {
+                "title": "水调歌头",
+                "content": "病树立风雪，杯盏满霜冰。千里寻渡迷津，不见故人行。驽马长驱骐骥，萤火同辉日月，尽付与残星。夜入楚歌梦，破釜忆曾经。\n枕金戈，望铁马，抚红缨。寒芒一点，轻指江水问浮萍。昔日银枪犹在，复上高楼赏月，谈笑与君听。浩气归长路，举首见神明。"
+            },
+            {
+                "title": "渔家傲",
+                "content": "今酒不消昨日病，春风又放前春杏。忽见柔光逐树影。催人醒，寻芳信步花石径。\n年少未识乡外景，错因坎坷悲天命。何必长忧身未定？心为镜，自将前路丹心映。"
+            },
+            {
+                "title": "鹧鸪天",
+                "content": "可笑诗中少年郎，高歌纵笔写轻狂。未得孔孟经中道，两手空空笑帝王。\n拜五帝，祭三皇，志发尽览古文章。抬级缓上青云殿，方见青云路更长。"
+            },
+            {
+                "title": "渔家傲",
+                "content": "绿柳舒枝黄雀舞，小溪流水濯双目。物我怎能归两处？听风诉，光阴一去难停步。\n春放好花千万树，不曾一朵留春住。秋至飘零香满路。君莫苦，来年又见芳如故。"
+            },
+            {
+                "title": "满江红",
+                "content": "送盏清江，邀日月、杯中澜阔。应是那、醉花时序，满堂宾客。朝露水濯春蚓笔，剡藤纸点三秋墨。问年华、二字怎生书？光阴诺。\n红泥灶，翻小火。风渐暖，青梅落。看人间好景，这般怜我。平仄写开尘世锁，文词著断相思错。待回头、俯仰只高歌，曾来过。"
+            },
+            {
+                "title": "丑奴儿",
+                "content": "枝头红鹊空说喜，风也催人。雨也催人，朱纸荒唐挂满门。\n案前十载无人问，秋也如春。冬也如春，来岁登科天下闻。"
+            },
+            {
+                "title": "采桑子",
+                "content": "兰巾服饰游文翰，陌上花青。及遇前行，只喜年华负有名。\n览今浮世尤闻憾，莫伤华情。寄与千星，只戏拈花复又暝。"
+            },
+            {
+                "title": "鹧鸪天•夜景抒怀",
+                "content": "疾风劲竹敲秋暝，芒鞋斗笠向山行。人前折戟迫失语，留待凯旋话酒倾。\n不堪念，是曾经，且将旧梦寄残星。卧龙若唤三江水，敢教人间不太平。"
+            },
+            {
+                "title": "满江红•怀祖父",
+                "content": "百日离别，悄归梦、将诗来托。惜未料、汝孙愚钝，醒来遗落。曾许见孙题金榜，怎得未竟先违诺？倒也罢、再度几十年，相聚坐。\n皱柔手，曾举我。弓腰背，光阴过。饭香温年幼，梦中犹烁。不念人间烟火景，挥云驾鹤归极乐。到头来，竟只是凡间，他乡客。"
+            },
+            {
+                "title": "侠客别",
+                "content": "远山收残霞，候鸟不群门前鸦。千红万紫早辞春，徒留枯树挂残花。只道世间多离别，古来墨客传佳话。三五少游侠，举杯唱年华。送君千里与君别，相识未必共天涯。数载光阴忽回首，却似求剑访刻舟。眼前尽是故时景，只是不与故人游。覆水虽难收，莫道万事休。天下不乏知心客，离愁何必上眉头。忆来时，只叹马蹄不尽天地阔，醉里更酌笑王侯。看如今，欲登青云殿上赏明月，滔天浪里看潮流。望前路，如见银枪策马风流在，梦中含笑半回眸。恸哭儿女态，不若早行舟。人生不应只初见，但趁春光惜华年。莫待甘罗成仲永，空叹落花悲朱颜。枯树残花辞春去，火树银花映满天。回路何须择暖春，重逢即是好时节。再提昔日诗与剑，玉箧金鞘换酒钱。谈笑推盏兴高起，且将旧篇续新言。"
+            },
+            {
+                "title": "元旦·言志（一）",
+                "content": "少年何惧岁月长，久磨利剑试锋芒。\n三分豪气直霄去，七分冷眼看帝王。"
+            },
+            {
+                "title": "元旦·言志（二）",
+                "content": "凌云之志今尚存，会当举步登昆仑。\n力挽后浪推前浪，愿做新人替旧人。"
+            },
+            {
+                "title": "四月三日感怀",
+                "content": "起伏跌宕又几何？自古正道多磨折。\n低洼谷中望山岳，淤泥地里叹蹉跎。\n举旗斗胆逆天意，不惧舍身战心魔。\n会到黎明破晓时，当以凡躯丈山河。"
+            },
+            {
+                "title": "五月九日感怀",
+                "content": "脚踏风雨披星辰，苦心求道却无门。\n举杯笑脸看醉客，投箸冷眼叹黄昏。\n一树残花诉愁意，一首诗篇赠世人。\n身挑孤灯向暗行，拔剑三尺问诸神。"
+            },
+            {
+                "title": "八月二十四日感怀",
+                "content": "身披朝阳迎初春，笑看庸人甘作臣。\n锋芒总在淬火后，青春不负逐梦人。"
+            },
+            {
+                "title": "八月二十五日感怀",
+                "content": "横刀立马少年郎，一叶孤舟渡汪洋。\n才识未足抒壮志，虚名怎能愈旧伤。\n一缕信念存心际，万丈光芒照前方。\n无须再望来时路，何惜身上旧勋章。"
+            },
+            {
+                "title": "卧龙吟",
+                "content": "今有浅湖临深山，湖面风平少波澜。\n常年太平无异事，终岁不见往来船。\n湖旁荒僻多野草，却有卧龙湖底盘。\n湖中鱼虾多寸目，鱼鳍摆动虾须舞。\n尔既自诩为卧龙，何以委身浅滩处？\n落魄凤凰不如鸡，龙居浅滩被虾戏。\n春去秋来年复年，心向九天云宇际。\n匆匆三载又秋分，天降暴雨如倾盆。\n湖面宽广水涨高，湖中鱼虾顿失魂。\n却见卧龙腾空起，金光灿灿惊天神。\n角如刀枪目似电，龙鳞闪闪若金纹。\n三载不曾出浅湖，一声龙吟开天门。\n卧湖三载待今日，浅湖安能缚吾身！\n壮志豪情刻在心，看风看雨看光阴。\n北风终将败铁骨，于无声处听龙吟。"
+            },
+            {
+                "title": "华诞·言志",
+                "content": "我是凡间少年郎，向天借笔著文章。\n一写青春带骄狂，孤舟亦敢渡汪洋。\n昂首不入帝王庙，冷眼相看白玉堂。\n二写华夏好国疆，长城舞动万土香。\n东方巨龙正腾飞，康庄大道迎富强。\n上九天，下五洋，无人再敢犯炎黄。\n壮志难消血难凉，正待今朝试锋芒。"
+            },
+            {
+                "title": "案前铭",
+                "content": "高峰极天难以攀，不肯折身拜神龛。\n未尝慨叹气力尽，岂能先曰行路难？\n伧父之诗以自勉，靖节庭柯以寄安。\n云雾难掩星光灿，满腔豪情踏千山。"
+            },
+            {
+                "title": "十二月十四日感怀",
+                "subtitle": "分班前夕，感伤，作此篇",
+                "content": "曲终席散又何妨，前路何曾少光芒。\n宁学桃园三碗酒，莫学瓦岗一炉香。\n肠牵肚挂是旧情，山高水长是远方。\n来路何须再回首，归来仍是少年郎。"
+            },
+            {
+                "title": "少年游",
+                "content": "君不见，此去东行有险路，至今不见远行人。高峰乱石风哀吼，崇山密林泣鬼神。却见翩翩白衣客，正是十七少年身。少年东游何为伴？孑然一剑一酒樽。险途何所惧？一剑开山门。旅中何为乐？樽中酒尚温。高歌纵游去，披月摘星辰。满腹少年气，提笔定乾坤。\n尽道此行山路弯，浊泥怪石九回盘。却有枝头红雀歌且舞，山溪银鱼浪中翻。日照娇花诉春意，风拂深潭起微澜。绿苔青痕爬古木，远山群峦入云端。世人皆因俗事困，怎知今朝少年自由欢？纵有千金面前过，不曾抬眼付一看。忽见人烟迹，身心俱得安。驻足望此地，唤作南风山。\n南风山下南风谷，南风谷里南风乡。南风知我少年意，亲为少年正衣装。回想多年东行路，不惧风雪与寒霜。樽中常有甘玉液，利剑未曾失锋芒。壮志豪情仰天笑，风发意气盖帝王。洁身不染俗尘事，终见南风奏乐章。南柯一梦应如愿，光阴不负少年郎。\n阅尽人间好颜色，不爱红尘爱平仄。与君共进一杯酒，闲看四季繁花落。且借仙人半两墨，尽倾纸上写山河。抛此诗卷随风去，赠与天下漂泊客。"
+            },
+            {
+                "title": "梦中歌•访仙",
+                "content": "世人皆道成仙好，不见仙人眉间愁。\n何似人间少年客，长歌仗剑走瀛洲。\n鲲鹏作舟龙为骑，饮尽轻狂纵风流。\n仙人笑我三杯醉，我笑仙人不自由。"
+            },
+            {
+                "title": "梦中歌•驭龙",
+                "content": "鲜衣走马北海边，唤取游龙下云巅。\n矢贯金乌昆山后，剑斩长鲸怒涛前。\n手中龙须为辔头，胯下金鳞作鞍鞯。\n风尘万里驰霄去，且听龙吟荡九天。"
+            },
+            {
+                "title": "梦中歌•拾星",
+                "content": "夜织轻纱映新晴，横流波光满闲庭。\n青山此去千里路，银河翻滚万丈星。\n满面清辉凉如水，案前明星炙如荧。\n星河漫卷非我有，此星伴我到天明。"
+            },
+            {
+                "title": "梦中歌•览月",
+                "content": "薄纱半掩黄金玉，群星奏乐几千重。\n采下人间好风景，携云直上广寒宫。\n玉兔喜呈金酒器，嫦娥惊起理芳容。\n少郎何必多见外？共我长饮桂园中。"
+            },
+            {
+                "title": "羡蜉蝣",
+                "content": "清风疏懒拨湖水，湖人忽觉云影碎。露湿襟，和风吟，小竹窗前寐。旧赋新词，拿与仙人对。\n忆曾戏闯天台会，为盗琼浆求一醉。炙麒麟，伴鸾琴，宴酬诸神鬼。石火光阴，随遇安年岁。"
+            }
+        ];
+
+        // DOM元素
+        const drawer = document.getElementById('drawer');
+        const drawerContent = document.getElementById('drawerContent');
+        const poemModal = document.getElementById('poemModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalSubtitle = document.getElementById('modalSubtitle');
+        const modalContent = document.getElementById('modalContent');
+
+        // 初始化页面
+        function init() {
+            // 生成诗歌卡片
+            generatePoemCards();
+            // 设置拖拽事件
+            setupDragAndDrop();
+        }
+
+        // 生成诗歌卡片
+        function generatePoemCards() {
+            drawerContent.innerHTML = '';
+
+            poems.forEach((poem, index) => {
+                const card = document.createElement('div');
+                card.className = 'poem-card';
+                card.draggable = true;
+                card.dataset.poemIndex = index;
+                card.dataset.content = poem.content;
+
+                const preview = poem.content.substring(0, 50) + (poem.content.length > 50 ? '...' : '');
+
+                card.innerHTML = `
+                    <div class="poem-title">${poem.title}</div>
+                    <div class="poem-preview">${preview}</div>
+                `;
+
+                // 点击查看详情
+                card.addEventListener('click', () => {
+                    showPoemDetails(poem);
+                });
+
+                drawerContent.appendChild(card);
+            });
+        }
+
+        // 显示诗歌详情
+        function showPoemDetails(poem) {
+            modalTitle.textContent = poem.title;
+            modalSubtitle.textContent = poem.subtitle || '';
+            modalContent.textContent = poem.content;
+            poemModal.style.display = 'block';
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            poemModal.style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function (event) {
+            if (event.target == poemModal) {
+                poemModal.style.display = 'none';
+            }
+        }
+
+        // 切换抽屉
+        function toggleDrawer() {
+            drawer.classList.toggle('open');
+        }
+
+        // 设置拖拽事件
+        function setupDragAndDrop() {
+            // 拖拽开始
+            document.addEventListener('dragstart', (e) => {
+                if (e.target.classList.contains('poem-card')) {
+                    e.target.classList.add('dragging');
+                    // 存储诗歌数据
+                    const poemData = {
+                        title: e.target.querySelector('.poem-title').textContent,
+                        content: e.target.dataset.content || '',
+                        fromDrawer: e.target.closest('.drawer-content') !== null
+                    };
+                    e.dataTransfer.setData('application/json', JSON.stringify(poemData));
+                    // 存储原始卡片元素
+                    e.dataTransfer.setData('text/plain', e.target.outerHTML);
+                    // 存储原始父元素
+                    e.dataTransfer.sourceElement = e.target;
+                }
+            });
+
+            // 拖拽结束
+            document.addEventListener('dragend', (e) => {
+                if (e.target.classList.contains('poem-card')) {
+                    e.target.classList.remove('dragging');
+                }
+            });
+
+            // 拖拽经过
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (e.target.classList.contains('rating-content') || e.target.closest('.rating-content')) {
+                    const target = e.target.classList.contains('rating-content') ? e.target : e.target.closest('.rating-content');
+                    target.classList.add('drag-over');
+                }
+            });
+
+            // 拖拽离开
+            document.addEventListener('dragleave', (e) => {
+                if (e.target.classList.contains('rating-content')) {
+                    e.target.classList.remove('drag-over');
+                }
+            });
+
+            // 拖拽放置
+            // document.addEventListener('drop', (e) => {
+            //     e.preventDefault();
+
+            //     let targetContainer;
+            //     if (e.target.classList.contains('rating-content')) {
+            //         targetContainer = e.target;
+            //     } else if (e.target.closest('.rating-content')) {
+            //         targetContainer = e.target.closest('.rating-content');
+            //     }
+
+            //     if (targetContainer) {
+            //         targetContainer.classList.remove('drag-over');
+
+            //         try {
+            //             // 获取诗歌数据
+            //             const poemDataJson = e.dataTransfer.getData('application/json');
+            //             const poemData = JSON.parse(poemDataJson);
+
+            //             // 获取拖拽源元素
+            //             const sourceElement = e.dataTransfer.sourceElement;
+
+            //             // 创建可拖拽的诗歌卡片
+            //             const card = document.createElement('div');
+            //             card.className = 'poem-card';
+            //             card.draggable = true;
+            //             card.dataset.content = poemData.content;
+
+            //             // 添加删除按钮
+            //             card.innerHTML = `
+            //                 <div class="poem-title">${poemData.title}</div>
+            //                 <button class="delete-btn" onclick="deletePoem(event)">×</button>
+            //             `;
+
+            //             // 点击查看详情
+            //             card.addEventListener('click', (e) => {
+            //                 if (!e.target.classList.contains('delete-btn')) {
+            //                     // 从原始数据中查找完整诗歌信息
+            //                     const fullPoem = poems.find(p => p.title === poemData.title);
+            //                     if (fullPoem) {
+            //                         showPoemDetails(fullPoem);
+            //                     }
+            //                 }
+            //             });
+
+            //             // 添加到评级区域
+            //             targetContainer.appendChild(card);
+
+            //             // 如果是从抽屉中拖出的，移除原卡片
+            //             if (poemData.fromDrawer) {
+            //                 const drawers = document.querySelectorAll('.drawer-content .poem-card');
+            //                 drawers.forEach(drawerCard => {
+            //                     if (drawerCard.querySelector('.poem-title').textContent === poemData.title) {
+            //                         drawerCard.remove();
+            //                     }
+            //                 });
+            //             }
+            //             // 如果是从评级区域拖动到另一个评级区域，移除原卡片
+            //             else if (sourceElement && sourceElement.closest('.rating-content')) {
+            //                 sourceElement.remove();
+            //             }
+            //         } catch (error) {
+            //             console.error('拖拽放置错误:', error);
+            //         }
+            //     }
+            // });
+            // 修改拖拽放置事件处理
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+
+                let targetContainer;
+                if (e.target.classList.contains('rating-content')) {
+                    targetContainer = e.target;
+                } else if (e.target.closest('.rating-content')) {
+                    targetContainer = e.target.closest('.rating-content');
+                }
+
+                if (targetContainer) {
+                    targetContainer.classList.remove('drag-over');
+
+                    try {
+                        // 获取诗歌数据
+                        const poemDataJson = e.dataTransfer.getData('application/json');
+                        const poemData = JSON.parse(poemDataJson);
+
+                        // 获取拖拽源元素
+                        const sourceElement = e.dataTransfer.sourceElement;
+
+                        // 获取诗歌标题
+                        const poemTitle = poemData.title;
+
+                        // 第一步：从所有评级区域中移除相同的诗歌
+                        const allRatingContainers = document.querySelectorAll('.rating-content');
+                        allRatingContainers.forEach(container => {
+                            // 查找该容器中是否有相同标题的诗歌卡片
+                            const existingCards = container.querySelectorAll('.poem-card');
+                            existingCards.forEach(card => {
+                                const cardTitle = card.querySelector('.poem-title').textContent;
+                                if (cardTitle === poemTitle && container !== targetContainer) {
+                                    // 从其他评级区域移除该诗歌
+                                    card.remove();
+                                }
+                            });
+                        });
+
+                        // 第二步：检查目标容器中是否已经存在该诗歌
+                        const existingCardsInTarget = targetContainer.querySelectorAll('.poem-card');
+                        let alreadyInTarget = false;
+                        existingCardsInTarget.forEach(card => {
+                            const cardTitle = card.querySelector('.poem-title').textContent;
+                            if (cardTitle === poemTitle) {
+                                alreadyInTarget = true;
+                            }
+                        });
+
+                        // 如果目标容器中已经存在该诗歌，则不再添加
+                        if (alreadyInTarget) {
+                            // 如果是从其他评级区域拖过来的，需要移除原卡片
+                            if (sourceElement && sourceElement.closest('.rating-content')) {
+                                sourceElement.remove();
+                            }
+                            return;
+                        }
+
+                        // 第三步：创建新的诗歌卡片
+                        const card = document.createElement('div');
+                        card.className = 'poem-card';
+                        card.draggable = true;
+                        card.dataset.content = poemData.content;
+
+                        // 添加删除按钮
+                        card.innerHTML = `
+                <div class="poem-title">${poemTitle}</div>
+                <button class="delete-btn" onclick="deletePoem(event)">×</button>
+            `;
+
+                        // 点击查看详情
+                        card.addEventListener('click', (e) => {
+                            if (!e.target.classList.contains('delete-btn')) {
+                                // 从原始数据中查找完整诗歌信息
+                                const fullPoem = poems.find(p => p.title === poemTitle);
+                                if (fullPoem) {
+                                    showPoemDetails(fullPoem);
+                                }
+                            }
+                        });
+
+                        // 添加到评级区域
+                        targetContainer.appendChild(card);
+
+                        // 如果是从抽屉中拖出的，移除原卡片
+                        if (poemData.fromDrawer) {
+                            const drawers = document.querySelectorAll('.drawer-content .poem-card');
+                            drawers.forEach(drawerCard => {
+                                if (drawerCard.querySelector('.poem-title').textContent === poemTitle) {
+                                    drawerCard.remove();
+                                }
+                            });
+                        }
+                        // 如果是从评级区域拖动到另一个评级区域，移除原卡片
+                        else if (sourceElement && sourceElement.closest('.rating-content')) {
+                            sourceElement.remove();
+                        }
+                    } catch (error) {
+                        console.error('拖拽放置错误:', error);
+                    }
+                }
+            });
+        }
+
+        // 删除诗歌卡片
+        function deletePoem(event) {
+            event.stopPropagation();
+            const card = event.target.closest('.poem-card');
+            if (card) {
+                card.remove();
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
